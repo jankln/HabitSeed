@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "HabitSeed",
+    "slug": "habitseed",
+    "scheme": "habitseed",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "splash": {
+      "backgroundColor": "#2f9e44"
+    },
+    "android": {
+      "package": "com.habitseed.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#2f9e44"
+      }
+    },
+    "plugins": ["expo-router", "expo-notifications"],
+    "extra": {
+      "supabaseUrl": null,
+      "supabaseAnonKey": null
+    }
+  }
+}
