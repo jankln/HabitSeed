@@ -5,7 +5,13 @@ import { AuthForm } from './AuthForm';
 
 export const dynamic = 'force-dynamic';
 
-export default async function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
+
   if (isSupabaseConfigured) {
     const supabase = await createClient();
     const {
@@ -25,6 +31,12 @@ export default async function LoginPage() {
           Plant a habit. Water it daily. Watch it grow.
         </p>
       </div>
+
+      {error && (
+        <div className="mb-6 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </div>
+      )}
 
       {!isSupabaseConfigured && (
         <div className="mb-6 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">

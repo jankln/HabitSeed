@@ -25,6 +25,9 @@ export const supabase = createClient<Database>(
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: false,
+      // PKCE so the OAuth (Google) redirect returns a `code` we exchange for a
+      // session via exchangeCodeForSession in lib/auth.ts.
+      flowType: 'pkce',
     },
   },
 );

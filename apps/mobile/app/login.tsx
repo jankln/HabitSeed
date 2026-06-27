@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { colors } from '@habitseed/design';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { signInWithGoogle } from '@/lib/auth';
 
 export default function LoginScreen() {
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
@@ -20,6 +21,22 @@ export default function LoginScreen() {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  async function onGoogle() {
+    setError(null);
+    setMessage(null);
+    if (!isSupabaseConfigured) {
+      setError('Supabase is not configured yet (set EXPO_PUBLIC_SUPABASE_* env).');
+      return;
+    }
+    setBusy(true);
+    try {
+      const { error } = await signInWithGoogle();
+      if (error) setError(error);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function submit() {
     setError(null);
@@ -105,6 +122,16 @@ export default function LoginScreen() {
           <Text style={styles.buttonText}>{mode === 'signin' ? 'Sign in' : 'Create account'}</Text>
         )}
       </Pressable>
+
+      <View style={styles.dividerRow}>
+        <View style={styles.dividerLine} />
+        <Text style={styles.dividerText}>or</Text>
+        <View style={styles.dividerLine} />
+      </View>
+
+      <Pressable style={styles.googleButton} onPress={onGoogle} disabled={busy}>
+        <Text style={styles.googleButtonText}>Continue with Google</Text>
+      </Pressable>
     </KeyboardAvoidingView>
   );
 }
@@ -145,4 +172,16 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   buttonText: { color: '#fff', fontWeight: '700', fontSize: 16 },
+  dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 16 },
+  dividerLine: { flex: 1, height: 1, backgroundColor: colors.seed[200] },
+  dividerText: { color: colors.bark[400], fontSize: 12, textTransform: 'uppercase' },
+  googleButton: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.seed[200],
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  googleButtonText: { color: colors.bark[900], fontWeight: '600', fontSize: 15 },
 });

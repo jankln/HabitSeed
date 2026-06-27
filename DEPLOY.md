@@ -62,6 +62,22 @@ pnpm --filter @habitseed/mobile start
 - [ ] Add / check off / long-press-archive a habit → reflects on web after refresh.
 - [ ] Enable a reminder → a local notification is scheduled (on a real device).
 
+### 1c-bis. Enable Google sign-in (optional)
+
+Both apps have a "Continue with Google" button. To make it work:
+
+1. In Google Cloud Console create an **OAuth 2.0 Client ID** (type *Web*). Add
+   `https://<project-ref>.supabase.co/auth/v1/callback` as an authorised redirect URI.
+2. In Supabase → Authentication → Providers → **Google**: paste the Client ID +
+   secret and enable it.
+3. In Supabase → Authentication → URL Configuration → **Redirect URLs**, allow:
+   - `http://localhost:3000/auth/callback` and your Vercel URL `…/auth/callback` (web)
+   - `habitseed://auth/callback` (mobile deep link)
+
+Web uses the PKCE code flow via `/auth/callback`; mobile opens the system
+browser and exchanges the code in `lib/auth.ts`. Profiles created via Google get
+their name/avatar from OAuth metadata (migration `0003`).
+
 ### 1d. Server-side evening nudge (optional, second iteration)
 
 See `packages/supabase/functions/README.md`. In short: deploy the function,
