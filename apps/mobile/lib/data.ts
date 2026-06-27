@@ -1,4 +1,13 @@
-import { addDays, currentStreak, todayISO, type Habit, type ISODate } from '@habitseed/core';
+import {
+  addDays,
+  currentStreak,
+  habitInputSchema,
+  todayISO,
+  type Habit,
+  type HabitInput,
+  type ISODate,
+} from '@habitseed/core';
+import type { TablesInsert } from '@habitseed/supabase';
 import { supabase } from './supabase';
 
 export interface HabitView {
@@ -58,4 +67,43 @@ export async function toggleHabit(habitId: string, userId: string): Promise<void
   } else {
     await supabase.from('habit_logs').insert({ habit_id: habitId, user_id: userId, date });
   }
+}
+
+/**
+ * Validate raw form values with the shared core schema and create a habit for
+ * the signed-in user. Returns a per-field/first error message on failure so the
+ * mobile form can render it, mirroring the web `createHabit` server action.
+ */
+export async function createHabit(
+  userId: string,
+  raw: Partial<HabitInput>,
+): Promise<{ error?: string }> {
+  const parsed = habitInputSchema.safeParse(raw);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? 'Invalid habit' };
+  }
+
+  const input = parsed.data;
+  const row: TablesInsert<'habits'> = {
+    user_id: userId,
+    name: input.name,
+    emoji: input.emoji,
+    color: input.color,
+    frequency: input.frequency,
+    weekdays: input.weekdays,
+    target_per_week: input.target_per_week,
+    reminder_enabled: input.reminder_enabled,
+    reminder_time: input.reminder_time,
+  };
+
+  const { error } = await supabase.from('habits').insert(row);
+  return error ? { error: error.message } : {};
+}
+
+/** Archive (soft-delete) a habit so it drops off the dashboard. */
+export async function archiveHabit(habitId: string): Promise<void> {
+  await supabase
+    .from('habits')
+    .update({ archived_at: new Date().toISOString() })
+    .eq('id', habitId);
 }

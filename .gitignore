@@ -26,3 +26,7 @@ npm-debug.log*
 .branches
 .temp
 supabase/.temp
+
+# eas / play store credentials
+play-service-account.json
+*.keystore

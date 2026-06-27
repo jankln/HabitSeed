@@ -1,6 +1,8 @@
 import * as Notifications from 'expo-notifications';
+import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import type { Habit } from '@habitseed/core';
+import { supabase } from './supabase';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -22,6 +24,36 @@ export async function ensureNotificationPermission(): Promise<boolean> {
   if (current.granted) return true;
   const requested = await Notifications.requestPermissionsAsync();
   return requested.granted;
+}
+
+/**
+ * Register this device's Expo push token so the server-side evening nudge
+ * (Supabase Edge Function) can reach it. Safe to call repeatedly — the
+ * push_tokens row is unique per (user_id, token). No-ops on web/simulators or
+ * when permission/projectId is unavailable.
+ */
+export async function registerPushToken(userId: string): Promise<void> {
+  if (!userId || Platform.OS === 'web') return;
+
+  const granted = await ensureNotificationPermission();
+  if (!granted) return;
+
+  const projectId =
+    Constants.expoConfig?.extra?.eas?.projectId ??
+    Constants.easConfig?.projectId;
+  if (!projectId) return; // needs an EAS projectId to mint a token
+
+  try {
+    const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
+    await supabase
+      .from('push_tokens')
+      .upsert(
+        { user_id: userId, platform: 'android', token },
+        { onConflict: 'user_id,token' },
+      );
+  } catch (err) {
+    console.warn('Failed to register push token', err);
+  }
 }
 
 function parseTime(time: string): { hour: number; minute: number } | null {

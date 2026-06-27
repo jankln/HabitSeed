@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  Alert,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -12,8 +13,14 @@ import { dayProgress, isDueOn, plantStage, todayISO } from '@habitseed/core';
 import { colors } from '@habitseed/design';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/lib/useSession';
-import { loadHabitViews, toggleHabit, type HabitView } from '@/lib/data';
-import { syncHabitReminders } from '@/lib/notifications';
+import {
+  archiveHabit,
+  loadHabitViews,
+  toggleHabit,
+  type HabitView,
+} from '@/lib/data';
+import { registerPushToken, syncHabitReminders } from '@/lib/notifications';
+import { AddHabitForm } from '@/components/AddHabitForm';
 
 export default function DashboardScreen() {
   const insets = useSafeAreaInsets();
@@ -37,7 +44,10 @@ export default function DashboardScreen() {
   }, []);
 
   useEffect(() => {
-    if (userId) void refresh();
+    if (userId) {
+      void refresh();
+      void registerPushToken(userId);
+    }
   }, [userId, refresh]);
 
   async function onToggle(view: HabitView) {
@@ -48,6 +58,20 @@ export default function DashboardScreen() {
     } finally {
       setBusyId(null);
     }
+  }
+
+  function onArchive(view: HabitView) {
+    Alert.alert('Remove habit', `Archive "${view.habit.name}"? Its history is kept.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Archive',
+        style: 'destructive',
+        onPress: async () => {
+          await archiveHabit(view.habit.id);
+          await refresh();
+        },
+      },
+    ]);
   }
 
   const completedIds = new Set(views.filter((v) => v.completedToday).map((v) => v.habit.id));
@@ -94,11 +118,17 @@ export default function DashboardScreen() {
         </View>
       </View>
 
+      <AddHabitForm userId={userId} onCreated={refresh} />
+
       {views.map((v) => {
         const stage = plantStage(v.streak).stage;
         const due = isDueOn(v.habit, today);
         return (
-          <View key={v.habit.id} style={[styles.card, { borderColor: `${v.habit.color}44` }]}>
+          <Pressable
+            key={v.habit.id}
+            onLongPress={() => onArchive(v)}
+            style={[styles.card, { borderColor: `${v.habit.color}44` }]}
+          >
             <Text style={styles.cardEmoji}>{stage.emoji}</Text>
             <View style={styles.cardBody}>
               <Text style={styles.cardName}>{v.habit.name}</Text>
@@ -114,13 +144,13 @@ export default function DashboardScreen() {
             >
               <Text style={styles.checkMark}>{v.completedToday ? '✓' : ''}</Text>
             </Pressable>
-          </View>
+          </Pressable>
         );
       })}
 
       {views.length === 0 && !refreshing && (
         <Text style={styles.empty}>
-          No habits yet. Add one in the web app, or pull to refresh.
+          No habits yet. Plant your first seed above 🌱
         </Text>
       )}
     </ScrollView>

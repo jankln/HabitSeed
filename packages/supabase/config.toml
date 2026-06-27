@@ -1,0 +1,19 @@
+# Supabase CLI project config for HabitSeed.
+#
+# This package directory is literally named `supabase`, so the CLI treats it as
+# the project root. Run CLI commands from packages/supabase, e.g.:
+#   supabase start
+#   supabase db reset                 # applies ./migrations/*.sql
+#   supabase functions deploy evening-nudge
+#
+# `project_id` links a local stack; replace with your linked project ref when
+# running `supabase link --project-ref <ref>`.
+project_id = "habitseed"
+
+[db]
+major_version = 15
+
+[functions.evening-nudge]
+# The nudge is invoked by pg_cron (see migrations/0002), not by end users, so it
+# does not require a user JWT.
+verify_jwt = false
